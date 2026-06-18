@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CRM System - Customer Management</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>CRM System</h1>
+            <div class="header-actions">
+                <button class="btn btn-primary" onclick="showAddCustomerModal()">+ Add Customer</button>
+            </div>
+        </header>
+
+        <div class="layout">
+            <aside class="sidebar">
+                <div class="sidebar-card">
+                    <h3>Overview</h3>
+                    <div class="sidebar-metric">
+                        <div class="label">Total Customers</div>
+                        <div class="value" id="metricTotalCustomers">—</div>
+                    </div>
+                    <div class="sidebar-stats-grid">
+                        <button type="button" class="stat-pill stat-pill-btn" data-tab-target="active" onclick="switchTab('active')" title="Open Active tab">
+                            <span class="dot dot-active"></span>
+                            <span class="name">Active</span>
+                            <span class="count" id="statActive">—</span>
+                        </button>
+                        <button type="button" class="stat-pill stat-pill-btn" data-tab-target="pending" onclick="switchTab('pending')" title="Open Pending tab">
+                            <span class="dot dot-pending"></span>
+                            <span class="name">Pending</span>
+                            <span class="count" id="statPending">—</span>
+                        </button>
+                        <button type="button" class="stat-pill stat-pill-btn" data-tab-target="completed" onclick="switchTab('completed')" title="Open Completed tab">
+                            <span class="dot dot-completed"></span>
+                            <span class="name">Completed</span>
+                            <span class="count" id="statCompleted">—</span>
+                        </button>
+                        <button type="button" class="stat-pill stat-pill-btn" data-tab-target="onhold" onclick="switchTab('onhold')" title="Open On Hold tab">
+                            <span class="dot dot-onhold"></span>
+                            <span class="name">On Hold</span>
+                            <span class="count" id="statOnHold">—</span>
+                        </button>
+                        <button type="button" class="stat-pill stat-pill-btn" data-tab-target="cancelled" onclick="switchTab('cancelled')" title="Open Cancelled tab">
+                            <span class="dot dot-cancelled"></span>
+                            <span class="name">Cancelled</span>
+                            <span class="count" id="statCancelled">—</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="sidebar-card">
+                    <h3>Quick actions</h3>
+                    <div class="sidebar-actions">
+                        <button type="button" class="btn btn-primary" onclick="showAddCustomerModal()">+ Add customer</button>
+                        <button type="button" class="btn btn-secondary" onclick="switchTab('pending')">Review pending</button>
+                        <button type="button" class="btn btn-secondary" onclick="switchTab('onhold')">View on hold</button>
+                    </div>
+                    <div class="sidebar-hint">
+                        Tip: right‑click a row to quickly move it between Pending / On Hold / Cancelled.
+                    </div>
+                </div>
+            </aside>
+
+            <main class="main">
+                <div class="tabs">
+                    <button type="button" class="tab active" data-tab="active" onclick="switchTab('active')">Active</button>
+                    <button type="button" class="tab" data-tab="pending" onclick="switchTab('pending')">Pending</button>
+                    <button type="button" class="tab" data-tab="completed" onclick="switchTab('completed')">Completed</button>
+                    <button type="button" class="tab" data-tab="onhold" onclick="switchTab('onhold')">On Hold</button>
+                    <button type="button" class="tab" data-tab="cancelled" onclick="switchTab('cancelled')">Cancelled</button>
+                </div>
+
+                <div class="main-split">
+                    <div class="command-toolbar-wide">
+                        <div class="command-search-wrap">
+                            <label class="command-search-label" for="commandSearchInput">Command search</label>
+                            <div class="command-search-row">
+                                <span class="command-search-icon" aria-hidden="true">⌕</span>
+                                <input type="text" id="commandSearchInput" class="command-search-input" placeholder='e.g. status: Active, priority: High, company: contains Acme' autocomplete="off" spellcheck="false" />
+                            </div>
+                            <ul id="commandSearchSuggest" class="command-search-suggest" role="listbox" hidden></ul>
+                            <p class="command-search-hint muted">Comma-separated clauses. Use <code>column: operator value</code> — operators: <code>contains</code>, <code>starts</code>, <code>ends</code>, <code>=</code>, <code>!=</code>, <code>&gt;</code>, <code>&lt;</code>, <code>same</code>, <code>@other_column</code> for column refs. Tab accepts a suggestion.</p>
+                        </div>
+                    </div>
+                    <div class="main-split-primary">
+                        <div id="mainSection" class="tab-panel">
+                            <div class="filters">
+                                <select id="filterStatus" onchange="runTableFilters()">
+                                    <option value="">All Statuses</option>
+                                    <option value="Pending Plan">Pending</option>
+                                    <option value="Active">Active</option>
+                                    <option value="On Hold">On Hold</option>
+                                    <option value="Completed">Completed</option>
+                                    <option value="Cancelled">Cancelled</option>
+                                </select>
+                                <select id="filterPriority" onchange="runTableFilters()">
+                                    <option value="">All Priorities</option>
+                                    <option value="Low">Low</option>
+                                    <option value="Medium">Medium</option>
+                                    <option value="High">High</option>
+                                    <option value="Critical">Critical</option>
+                                </select>
+                            </div>
+                            <div class="table-container">
+                                <table id="customersTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Company</th>
+                                            <th>Contact</th>
+                                            <th>Service Category</th>
+                                            <th>Progress</th>
+                                            <th>Status</th>
+                                            <th>Priority</th>
+                                            <th>Years Known</th>
+                                            <th>Employees</th>
+                                            <th>Last Contact</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="customersTableBody">
+                                        <tr>
+                                            <td colspan="9" class="loading">Loading customers...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div id="pendingSection" class="tab-panel" style="display: none;">
+                            <div class="table-container">
+                                <table id="pendingTable">
+                                    <thead>
+                                        <tr>
+                                            <th>Company</th>
+                                            <th>Contact</th>
+                                            <th>Service Category</th>
+                                            <th>Priority</th>
+                                            <th>Created</th>
+                                            <th>Action</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="pendingTableBody">
+                                        <tr>
+                                            <td colspan="6" class="loading">Loading pending...</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <aside class="main-split-chart" aria-label="Status chart">
+                        <div class="main-chart-card">
+                            <h3>Customers by status</h3>
+                            <p class="muted main-chart-sub">Click overview counts or tabs to filter the table.</p>
+                            <div class="main-chart-canvas-wrap">
+                                <canvas id="statusPieChart" aria-label="Status distribution pie chart"></canvas>
+                            </div>
+                        </div>
+                    </aside>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Activity rail: fixed to screen-left, expands on hover -->
+    <div class="activity-drawer" aria-label="Activity">
+        <div class="activity-drawer-handle">
+            <div class="activity-drawer-title">Activity</div>
+        </div>
+        <div class="activity-drawer-panel">
+            <div class="activity-drawer-header">
+                <h3>Activity</h3>
+                <div id="activityUserLine" class="muted">—</div>
+                <button type="button" class="btn btn-secondary activity-delete-history" onclick="deleteAllActivityHistory()">Delete history</button>
+            </div>
+            <div id="recentActivity" class="recent-activity">
+                <div class="muted">Loading…</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right-click Context Menu -->
+    <div id="rowContextMenu" class="context-menu" style="display:none;">
+        <button type="button" class="context-menu-item" data-action="cancelled">Put on Cancelled</button>
+        <button type="button" class="context-menu-item" data-action="pending">Put on Pending</button>
+        <button type="button" class="context-menu-item" data-action="onhold">Put on On hold</button>
+        <div class="context-menu-sep"></div>
+        <button type="button" class="context-menu-item danger" data-action="delete" style="display:none;">Delete record</button>
+    </div>
+
+    <!-- Customer Detail Modal -->
+    <div id="customerDetailModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeCustomerDetail()">&times;</span>
+            <div id="customerDetailContent"></div>
+        </div>
+    </div>
+
+    <!-- Add Customer Modal -->
+    <div id="addCustomerModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeAddCustomerModal()">&times;</span>
+            <h2>Add New Customer</h2>
+            <form id="addCustomerForm" onsubmit="addCustomer(event)">
+                <div class="form-group">
+                    <label>Company Name *</label>
+                    <input type="text" name="company_name" required>
+                </div>
+                <div class="form-group">
+                    <label>Contact Name</label>
+                    <input type="text" name="contact_name">
+                </div>
+                <div class="form-group">
+                    <label>Email</label>
+                    <input type="email" name="email">
+                </div>
+                <div class="form-group">
+                    <label>Phone</label>
+                    <input type="tel" name="phone">
+                </div>
+                <div class="form-group">
+                    <label>Service Category</label>
+                    <select name="service_category_id" id="serviceCategorySelect">
+                        <option value="">Select Category</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Priority</label>
+                    <select name="priority">
+                        <option value="Medium">Medium</option>
+                        <option value="Low">Low</option>
+                        <option value="High">High</option>
+                        <option value="Critical">Critical</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>First Contact Date</label>
+                    <input type="date" name="first_contact_date">
+                </div>
+                <div class="form-group">
+                    <label>Notes</label>
+                    <textarea name="notes" rows="3"></textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeAddCustomerModal()">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Add Customer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="search-commands.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
